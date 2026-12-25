@@ -11,7 +11,15 @@ jobs:
         with: {distribution: temurin, java-version: '17'}
       - uses: gradle/actions/setup-gradle@v4
         with: {gradle-version: '8.7'}
-      - run: unzip -o MacSkorApp*.zip -d p && cd p && gradle assembleDebug && cp app/build/outputs/apk/debug/app-debug.apk ../MacSkorApp.apk
+      - run: |
+          best=""; v=0
+          for z in *.zip; do
+            n=$(unzip -p "$z" app/build.gradle | grep -o 'versionCode [0-9]*' | cut -d' ' -f2)
+            if [ "${n:-0}" -gt "$v" ]; then v=$n; best="$z"; fi
+          done
+          echo "Secilen: $best (surum $v)"
+          unzip -o "$best" -d p && cd p && gradle assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../MacSkorApp.apk
       - run: gh release create "v${{ github.run_number }}" MacSkorApp.apk --title "MacSkorApp ${{ github.run_number }}" --notes APK
         env:
           GH_TOKEN: ${{ github.token }}
